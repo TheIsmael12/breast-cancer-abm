@@ -303,6 +303,8 @@ class Simulation:
         self.tumor_vessels = np.zeros((n, n), bool)
         self.vessel_mode = "normal"
         self.O2 = np.full((n, n), 0.8)
+        self.G = np.full((n, n), 1.0)  # glucosa relativa a la de la sangre en comida (glucose_model)
+        self.fasting_until = -1  # hasta qué paso dura el ayuno (ver fast)
         self.Q = np.zeros((n, n))  # quimiocinas (CXCL9/10...): atraen a las células inmunes
         self.M = np.zeros((n, n))  # densidad de malla: colágeno I + ácido hialurónico
         self.Ms = np.zeros((n, n))  # la misma, extendida: la malla no acaba en la celda del CAF
@@ -387,6 +389,9 @@ class Simulation:
             p_necrosis = 0.08 * (p.o2_hypoxia - o2) / (p.o2_hypoxia - p.o2_necrosis)
         else:
             p_necrosis = 0.0
+        fasting = self.t < self.fasting_until
+        if fasting and c.n_drivers:
+            p_necrosis *= 1 - p.fasting_autophagy  # la autofagia le ayuda a aguantar
         if p_necrosis and rng.random() < p_necrosis:
             c.necrosis = 1
             self.stats["necrosis"] += 1
@@ -394,6 +399,17 @@ class Simulation:
                 "necrosis", "Primera necrosis: el centro del tumor se queda sin oxígeno (comedonecrosis)"
             )
             return
+        if p.glucose_model:
+            g = self.G[pos]
+            if g < p.glucose_starvation:
+                p_starve = p.prob_glucose_death * (p.glucose_starvation - g) / p.glucose_starvation
+                if fasting and c.n_drivers:
+                    p_starve *= 1 - p.fasting_autophagy
+                if rng.random() < p_starve:
+                    c.necrosis = 1
+                    self.stats["glucose_deaths"] = self.stats.get("glucose_deaths", 0) + 1
+                    self._milestone("glucose", "Una célula muere sin glucosa: el tumor se la ha comido toda")
+                    return
         if c.n_drivers == 0 and rng.random() < p.prob_normal_death * (0.1 if c.stem else 1):
             del self.cells[pos]
             return
@@ -460,6 +476,15 @@ class Simulation:
             pdiv *= 0.15
         if c.stem and c.n_drivers:
             pdiv *= p.stem_quiescence_factor  # las reinas se dividen poco: la quimio no las ve
+        if p.glucose_model:
+            pdiv *= min(1.0, self.G[pos] / 0.5)  # sin glucosa no hay biomasa para dividirse
+        if fasting:
+            # Resistencia diferencial al estrés: la sana se pone en reposo; la tumoral con
+            # señal oncogénica no obedece (fasting_oncogene_override).
+            q = p.fasting_healthy_quiescence
+            if c.n_drivers and c.prolif_signal:
+                q = 1 - (1 - q) * (1 - p.fasting_oncogene_override)
+            pdiv *= q
         if rng.random() < pdiv:
             self._divide(pos, c)
 
@@ -983,6 +1008,52 @@ class Simulation:
         n = int(np.random.default_rng(self.rng.getrandbits(32)).poisson(lam))
         return dict(positive=n > 0, fragments=n, expected=lam, alive=alive)
 
+    def fast(self, days: float):
+        """Ayuno (o dieta que lo imita) desde ahora durante ``days`` días. Baja la glucosa de
+        la sangre, pone en reposo a las células sanas y activa la autofagia (ver Parameters,
+        bloque GLUCOSA Y AYUNO). Sin glucose_model solo actúan el reposo y la autofagia."""
+        self.fasting_until = max(self.fasting_until, self.t + int(days * STEPS_PER_DAY))
+        self.stats["fasting_days"] = self.stats.get("fasting_days", 0) + days
+        self._event(f"AYUNO de {days:g} días")
+
+    def pet_scan(self, fasted: bool = True, suv_threshold: float = 2.5, min_hot: int = 25) -> dict:
+        """PET con FDG: la «glucosa marcada» se acumula donde más glucosa se capta.
+
+        Captación = avidez por la glucosa × glucosa local, dividida por la del epitelio sano
+        (un SUV relativo). Con ``fasted=False`` (la paciente ha comido) la glucosa fría
+        compite con la marcada y la insulina la manda al tejido sano: el tumor capta un 20 %
+        menos y el fondo un 15 % más (SUPUESTO; Lindholm, J Nucl Med 1993;34:1 lo ve bajar
+        hasta un 40 % con glucosa alta; la guía EANM exige 4-6 h de ayuno, Boellaard,
+        EJNMMI 2015;42:328). Ve el tumor si hay al menos ``min_hot`` células tumorales
+        por encima del umbral. Sin glucose_model se supone glucosa local uniforme."""
+        p = self.p
+        # Avidez por célula (no el consumo de O2, que separa demasiado reposo y división):
+        # 1 la sana, ×Warburg la tumoral, ×1,5 si además está hipóxica.
+        avidity = np.zeros(self.code.shape)
+        weak = 1 + (p.warburg_factor - 1) * p.warburg_without_drivers
+        for pos, c in self.cells.items():
+            if c.kind == LUMINAL and not c.necrosis:
+                avidity[pos] = (p.warburg_factor if c.prolif_signal else weak) if c.n_drivers else 1.0
+        tumor = np.isin(self.code, TUMOR_STATES)
+        avidity[tumor & (self.O2 < p.o2_hypoxia)] *= 1.5
+        uptake = avidity * (self.G if p.glucose_model else 1.0)
+        healthy = np.isin(self.code, (NORMAL, REPAIRED))
+        if not fasted:
+            uptake = np.where(tumor, 0.8 * uptake, 1.15 * uptake)
+        background = float(np.median(uptake[healthy])) if healthy.any() else 1e-9
+        suv = uptake / max(background, 1e-9)
+        hot = suv >= suv_threshold
+        n_tumor = int(tumor.sum())
+        hot_tumor = int((hot & tumor).sum())
+        return dict(
+            tumor_cells=n_tumor,
+            hot_tumor=hot_tumor,
+            sensitivity=hot_tumor / n_tumor if n_tumor else 0.0,
+            false_hot=int((hot & healthy).sum()),
+            suv_max=float(suv[tumor].max()) if n_tumor else 0.0,
+            detected=hot_tumor >= min_hot,
+        )
+
     def restore_architecture(self, strength: float = 0.8):
         """Anti-β1-integrina: devuelve al tejido la autoridad sobre sus células.
 
@@ -1320,7 +1391,39 @@ class Simulation:
             self.code[pos] = self.state(c, pos)
         self.counts = np.bincount(self.code.ravel(), minlength=11)
 
+    def glycolysis(self) -> np.ndarray:
+        """Consumo de glucosa de cada píxel (glucose_model). La base es el consumo de O2; el
+        tumor lo multiplica por el efecto Warburg, menos si no tiene PI3K/MYC, y más si está
+        hipóxico (sin O2 la glucólisis es la única fuente: efecto Pasteur)."""
+        p = self.p
+        k = O2_CONSUMPTION[self.code].copy()
+        weak = 1 + (p.warburg_factor - 1) * p.warburg_without_drivers
+        for pos, c in self.cells.items():
+            if c.n_drivers and not c.necrosis:
+                k[pos] *= p.warburg_factor if c.prolif_signal else weak
+        k[np.isin(self.code, TUMOR_STATES) & (self.O2 < p.o2_hypoxia)] *= 1.5
+        if self.t < self.fasting_until:
+            # Con la insulina baja el tejido sano capta menos glucosa; el tumor (GLUT1, sin
+            # depender de la insulina) sigue igual.
+            k[~np.isin(self.code, TUMOR_STATES)] *= 0.6
+        return k
+
+    def _diffuse_glucose(self, iterations: int = 6):
+        # La glucosa difunde más lejos que el O2 (hay ~50 veces más en sangre): se modela
+        # con un sumidero tres veces menor por unidad de consumo.
+        k = self.glycolysis() / 3
+        blood = self.p.fasting_glucose if self.t < self.fasting_until else 1.0
+        g = self.G
+        for _ in range(iterations):
+            pad = np.pad(g, 1, mode="edge")
+            lap = pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:] - 4 * g
+            g += 0.2 * lap - k * g
+            g[self.vessels] = blood
+            np.clip(g, 0.0, 1.0, out=g)
+
     def _diffuse(self, iterations: int = 6):
+        if self.p.glucose_model:
+            self._diffuse_glucose(iterations)
         k = O2_CONSUMPTION[self.code]
         source = CHEMOKINE_SOURCE[self.code]
         perfusion = self.vessels.astype(float)
@@ -1691,6 +1794,11 @@ class Simulation:
             # Solo se llega aquí con el anti-PD-1 circulando: el freno estaba y se ha quitado.
             self.stats["pdl1_brakes_blocked"] = self.stats.get("pdl1_brakes_blocked", 0) + 1
         prob = self.p.prob_attack_kill
+        if route == "nonspecific" and self.t < self.fasting_until:
+            if c.n_drivers == 0:
+                prob *= 1 - self.p.fasting_chemo_protection  # la sana en reposo aguanta
+            else:
+                prob = min(1.0, prob * (1 + self.p.fasting_chemo_sensitization))
         if t_natural and ag.t_state == "tex_prog":
             prob *= self.p.tex_prog_efficacy
         elif t_natural and ag.t_state == "tex_term":

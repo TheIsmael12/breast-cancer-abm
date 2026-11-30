@@ -340,6 +340,36 @@ class Parameters:
     reinvigoration_divisions: int = 3  # SUPUESTO: ráfaga corta (Huang, Nature 2017;545:60:
     # pico de Ki-67 en CD8 PD-1+ a las ~3 semanas)
 
+    # ---- GLUCOSA Y AYUNO (2026-11-30) ---------------------------------------
+    # Apagado por defecto: con glucose_model=False el modelo da exactamente los mismos
+    # números que antes (huella de tests/fingerprint.py). Ver Simulation.fast() y pet_scan().
+    # (a) Efecto Warburg (Warburg 1956; Vander Heiden, Science 2009;324:1029): la célula
+    # tumoral hace glucólisis aunque tenga O2 y capta mucha más glucosa. Es lo que ve el
+    # PET con FDG; en mama el SUVmax del tumor es ~3-10 frente a ~1-1,5 del tejido sano.
+    glucose_model: bool = False
+    warburg_factor: float = 4.0  # SUPUESTO dentro de ese rango: consumo tumoral ×4
+    # La glucólisis la empujan sobre todo PI3K/AKT y MYC: el tumor sin esas señales
+    # (lobulillar, bajo grado) capta menos y el PET lo ve peor (Avril, JCO 2001;19:1730).
+    warburg_without_drivers: float = 0.3  # fracción del exceso que conserva sin PI3K/MYC
+    glucose_starvation: float = 0.15  # glucosa local relativa por debajo de la cual se muere
+    prob_glucose_death: float = 0.04  # por paso con glucosa 0 (rampa lineal como la del O2)
+    # (b) Ayuno. En humanos, 3-5 días de ayuno o dieta que lo imita bajan la glucosa ~20-30 %
+    # y el IGF-1 ~30-50 % (Brandhorst, Cell Metab 2015;22:86; de Groot, BMC Cancer 2015).
+    fasting_glucose: float = 0.75  # glucosa en sangre relativa durante el ayuno
+    # RESISTENCIA DIFERENCIAL AL ESTRÉS (Raffaghello, PNAS 2008;105:8215; Lee, Sci Transl
+    # Med 2012;4:124ra27): con poca IGF-1 la célula sana entra en reposo y se protege; la
+    # tumoral no puede, porque sus oncogenes le siguen mandando dividirse.
+    fasting_healthy_quiescence: float = 0.3  # SUPUESTO: división de la sana que queda en ayuno
+    fasting_oncogene_override: float = 1.0  # SUPUESTO: 1 = la tumoral con PI3K/ERBB2/MYC/PTEN
+    # ignora del todo el ayuno; 0 = se frena como una sana
+    fasting_chemo_protection: float = 0.5  # SUPUESTO: la quimio mata la mitad de sanas en ayuno
+    fasting_chemo_sensitization: float = 0.0  # SUPUESTO conservador: no se le da ventaja extra
+    # contra el tumor (Lee 2012 la ve en ratón; en humanos no está demostrada)
+    # (c) Autofagia: el ayuno la activa y al tumor YA formado le ayuda a sobrevivir al estrés
+    # (White, Nat Rev Cancer 2012;12:401). Es la parte del ayuno que juega EN CONTRA.
+    fasting_autophagy: float = 0.3  # SUPUESTO: reduce un 30 % la muerte tumoral por falta
+    # de O2 o de glucosa mientras dura el ayuno
+
 
 @dataclass(frozen=True)
 class Scenario:

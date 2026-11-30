@@ -1,0 +1,15 @@
+AYUNO Y QUIMIO · luminal 2D con glucosa · 24/24 pacientes llegan a 200 células (día mediano 170) · 4 ciclos de 21 días
+
+brazo                                      tumor/control  respuesta    pCR  sanas muertas  vs quimio  sanas fin  sin glucosa  días ayuno
+control                                             1.00     0/24    0/24               0                    24          364           0
+ayuno solo (3 días)                                 0.99     0/24    0/24               0                    26          347          12
+quimio                                              0.85     0/24    0/24              96                    20          322           0
+quimio + ayuno literal (3 días)                     0.89     0/24    0/24              87      0.91×         20          307          12
+quimio + ayuno que cubre la exposición              0.80     0/24    0/24              49      0.51×         36          332          48
+  el mismo, sin protección directa                  0.83     0/24    0/24              49      0.51×         39          346          48
+
+PET con FDG al llegar a 200 células (umbral SUV 2,5; ve el tumor con ≥ 25 células calientes):
+  ayunas   detecta 22/24 · sensibilidad por célula 33% · SUV máx. 3.9 · sanas calientes 0
+  comida   detecta 3/24 · sensibilidad por célula 5% · SUV máx. 2.7 · sanas calientes 0
+
+(242 s)

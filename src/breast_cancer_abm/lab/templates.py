@@ -36,6 +36,11 @@ def arm_templates(day: float) -> dict[str, Callable[[], Arm]]:
             ],
         ),
         "Quimioterapia": lambda: Arm("Quimioterapia", [I("therapy", day, therapy="chemo", dose=80)]),
+        "Quimioterapia + ayuno (3 días alrededor)": lambda: Arm(
+            "Quimio + ayuno",
+            [I("fast", day - 2, duration=3), I("therapy", day, therapy="chemo", dose=80)],
+        ),
+        "Ayuno solo (3 días)": lambda: Arm("Ayuno", [I("fast", day, duration=3)]),
         "Inmunoterapia anti-PD-1": lambda: Arm("Anti-PD-1", [I("block_pd1", day, duration=60)]),
         "Linfocito cazador (CAR-T)": lambda: Arm(
             "CAR-T cazador", [I("therapy", day, therapy="hunter", dose=40)]

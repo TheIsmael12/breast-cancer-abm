@@ -30,6 +30,7 @@ INTERVENTIONS = {
     "inhibit_telomerase": ("Inhibidor de telomerasa", True, False),
     "damage_telomeres": ("Dañar telómeros (6-tio-dG)", True, True),
     "realistic_rate": ("Pasar a la tasa de mutación realista", True, True),
+    "fast": ("Ayuno (o dieta que lo imita)", True, False),
 }
 
 
@@ -42,7 +43,7 @@ class Intervention:
     guided: bool = True  # ablación guiada por imagen o en disco
     visible_threshold: int = 1  # la imagen solo ve focos de >= N células
     rim: int = 1
-    duration: float = 60.0  # días del anticuerpo anti-PD-1
+    duration: float = 60.0  # días del anticuerpo anti-PD-1 o del ayuno
     mode: str = "reroute"  # modo de los vasos
     every: float = 30.0  # ctDNA: cada cuántos días
     until: float = 0.0  # ctDNA: hasta qué día (0 = hasta el final)
@@ -72,6 +73,8 @@ class Intervention:
             )
         if k == "block_pd1":
             return f"Día {self.day:g} · anti-PD-1 durante {self.duration:g} días"
+        if k == "fast":
+            return f"Día {self.day:g} · ayuno de {self.duration:g} días"
         if k == "vessels":
             return f"Día {self.day:g} · vasos: {VESSEL_MODES.get(self.mode, self.mode).lower()}"
         return f"Día {self.day:g} · {INTERVENTIONS[k][0].lower()}"
@@ -166,6 +169,9 @@ def _apply(sim, iv: Intervention, log: list, healthy: list) -> None:
     elif k == "damage_telomeres":
         sim.damage_telomeres()
         log.append((day, "6-tio-dG"))
+    elif k == "fast":
+        sim.fast(iv.duration)
+        log.append((day, f"Ayuno de {iv.duration:g} días"))
     elif k == "realistic_rate":
         sim.p.mutation_rate = CALIBRATIONS["realistic"]
         log.append((day, "Tasa de mutación realista"))

@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| **Último avance** | [2026-11-06 · ¿Aguanta en 3D el protocolo sin bisturí?](docs/progress/2026-11-06-no-scalpel-in-3d.md): en 3D, ctDNA mensual + ablación guiada controla 8/8 pacientes frente a 4/8 del equivalente a la cirugía, con menos de la mitad de tejido sano destruido |
+| **Último avance** | [2026-11-30 · Ayuno y glucosa](docs/progress/2026-11-30-fasting-and-glucose.md): alrededor de la quimio, el ayuno que cubre la exposición reduce a la mitad el tejido sano muerto sin perder efecto sobre el tumor; solo, no hace nada; y el PET en ayunas ve el tumor que tras comer se escapa |
 | **Todos los avances** | [`docs/progress/`](docs/progress/) |
 | **Bitácora completa** (hallazgos, errores, expectativas fallidas) | [`docs/LOGBOOK.md`](docs/LOGBOOK.md) |
 | **Informes técnicos** | [`docs/reports/`](docs/reports/) |

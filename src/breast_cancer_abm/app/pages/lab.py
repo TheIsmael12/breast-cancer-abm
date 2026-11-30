@@ -477,6 +477,14 @@ def page() -> None:
                     ui.number("Duración del anticuerpo (días)", min=1, step=5, format="%g").bind_value(
                         draft, "duration"
                     ).props("outlined dense")
+                if k == "fast":
+                    ui.number("Duración del ayuno (días)", min=1, max=14, step=1, format="%g").bind_value(
+                        draft, "duration"
+                    ).props("outlined dense")
+                    ui.label(
+                        "Baja la glucosa de la sangre, pone en reposo a las células sanas y activa la autofagia. "
+                        "Enciende «Simular la glucosa» en los parámetros para ver también el campo de glucosa."
+                    ).classes("text-xs muted")
                 if k == "vessels":
                     ui.select(VESSEL_MODES, label="Tratamiento de los vasos").bind_value(draft, "mode").props(
                         "outlined dense"

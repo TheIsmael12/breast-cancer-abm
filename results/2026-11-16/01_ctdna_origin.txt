@@ -1,0 +1,22 @@
+ORIGEN DEL ctDNA POSITIVO · luminal 2D · 24 pacientes · 500 días · organismo completo
+
+brazo                                           DTC al diagn.  positivas    con DTC al +  siembra tras  peligr. med.  DTC fin med.
+nada                                                0/24 (0%)          0               –   10/24 (42%)           649             0
+cirugía + arsenal (día 120)                         0/24 (0%)          0               –     0/24 (0%)             0             0
+ctDNA mensual + guiada                              0/24 (0%)         20       0/20 (0%)     0/24 (0%)             1             0
+                                              rescates (día): [180, 180, 180, 180, 180, 180, 180, 180, 210, 210, 240, 240, 240, 240, 270, 270, 300, 450, 450, 480]
+                                              DTC en el positivo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ctDNA trimestral + guiada (TRAK-ER)                 0/24 (0%)         17       0/17 (0%)     0/24 (0%)             1             0
+                                              rescates (día): [180, 180, 180, 180, 180, 180, 180, 180, 270, 270, 270, 270, 360, 450, 450, 450, 450]
+                                              DTC en el positivo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ctDNA ×4 sensible + guiada                          0/24 (0%)         21       0/21 (0%)     0/24 (0%)             2             0
+                                              rescates (día): [180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 210, 210, 210, 210, 240, 300, 300, 390]
+                                              DTC en el positivo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+diagnóstico antes (día 90) + ctDNA mensual          0/24 (0%)         18       0/18 (0%)     0/24 (0%)             1             0
+                                              rescates (día): [150, 150, 150, 150, 150, 180, 180, 210, 240, 300, 300, 330, 330, 330, 360, 360, 420, 450]
+                                              DTC en el positivo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+por paciente (DTC al diagnóstico → al final), brazo «ctDNA mensual + guiada»:
+  1:0→0 · 2:0→0 · 3:0→0 · 4:0→0 · 5:0→0 · 6:0→0 · 7:0→0 · 8:0→0 · 9:0→0 · 10:0→0 · 11:0→0 · 12:0→0 · 13:0→0 · 14:0→0 · 15:0→0 · 16:0→0 · 17:0→0 · 18:0→0 · 19:0→0 · 20:0→0 · 21:0→0 · 22:0→0 · 23:0→0 · 24:0→0
+
+(3887 s)
